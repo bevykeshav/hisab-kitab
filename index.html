@@ -73,6 +73,7 @@ input,select,textarea{font-size:16px!important}
 <div class="filters" style="margin-bottom:0"><button class="btn secondary" onclick="downloadBackup()">⬇️ Backup (CSV) download</button><button class="btn" style="background:#dc2626" onclick="eraseNow()">🗑️ Ye entries erase karo</button></div></div>
 <div class="card" style="margin-top:15px"><h2 style="margin:0 0 6px;font-size:18px">Weekly Close reset</h2><p class="muted small" style="margin-top:0">Sirf Weekly Close ke weeks aur shuruwati balance hatega. Transactions waise hi rahenge.</p><button class="btn secondary" onclick="resetWeeks()">Weeks reset karo</button></div></section>
 </main></div>
+<div class="modal" id="ownerModal"><div class="modalbox" style="width:min(820px,100%)"><div class="personrow" style="border:0;padding:0 0 8px;align-items:center;flex-wrap:nowrap"><h2 id="ownerTitle" style="margin:0;font-size:20px"></h2><button class="btn secondary" onclick="closeOwner()">✕ Band karo</button></div><div class="filters" style="margin-bottom:10px"><div><label class="small muted">From (khali = shuru se)</label><input id="oFrom" type="date" oninput="renderOwner()"></div><div><label class="small muted">To (khali = aaj tak)</label><input id="oTo" type="date" oninput="renderOwner()"></div></div><div id="ownerBody" style="padding-bottom:calc(24px + env(safe-area-inset-bottom,0px))"></div></div></div>
 <div class="modal" id="modal"><div class="modalbox"><h2 style="margin-top:0" id="modalTitle">Add Transaction</h2><div class="form"><div><label>Date (entry kis din ki hai?)</label><input id="fDate" type="date"><div id="dateHint" class="small" style="margin-top:6px;padding:6px 8px;border-radius:8px"></div></div><div><label>Amount (₹)</label><input id="fAmount" type="number" min="0" step="0.01"></div><div><label>Owner / Whose money?</label><input id="fOwner" list="ownerOptions" placeholder="e.g. You, Papa, Sister"><datalist id="ownerOptions"></datalist></div><div><label>Type</label><select id="fType"><option value="income">Income / Received</option><option value="expense">Expense / Paid</option><option value="transfer">Transfer</option></select></div><div><label>Source / Category</label><select id="fSourceSel"></select><input id="fSource" placeholder="Naya source ka naam likho" style="display:none;margin-top:6px"></div><div><label id="mLabel">Payment method</label><select id="fMethod"><option>Bank</option><option>Cash</option><option>UPI</option><option>Other</option></select></div><div id="toWrap" style="display:none"><label>Kahan gaya (To)</label><select id="fMethodTo"><option>Bank</option><option>Cash</option><option>UPI</option><option>Other</option></select></div><div class="full"><label>Note</label><textarea id="fNote" rows="3" placeholder="e.g. Papa ne ghar ke kharch ke liye bheja"></textarea></div></div><div class="actions"><button class="btn secondary" id="cancel">Cancel</button><button class="btn" id="save">Save Transaction</button></div></div></div>
 <div class="modal" id="srcModal"><div class="modalbox"><h2 style="margin-top:0" id="srcTitle"></h2><div id="srcBody"></div><div class="actions"><button class="btn secondary" onclick="closeSrc()">Cancel</button><button class="btn" id="srcOk">OK</button></div></div></div>
 <script>
@@ -178,6 +179,30 @@ function deleteSource(i){
   saveLocal();saveQueue();render();
   queueDelete([...ids]);
  });
+}
+let ownerOpen=null;
+function openOwner(name){
+ ownerOpen=name;
+ document.getElementById('oFrom').value='';document.getElementById('oTo').value='';
+ document.getElementById('ownerModal').classList.add('show');
+ renderOwner();
+}
+function closeOwner(){ownerOpen=null;document.getElementById('ownerModal').classList.remove('show')}
+function renderOwner(){
+ const name=ownerOpen;if(!name)return;
+ const f=document.getElementById('oFrom').value,t=document.getElementById('oTo').value;
+ document.getElementById('ownerTitle').textContent='👤 '+name;
+ const list=tx.filter(x=>{const d=String(x.date).slice(0,10);return x.owner===name&&(!f||d>=f)&&(!t||d<=t)});
+ const body=document.getElementById('ownerBody');
+ if(!list.length){body.innerHTML='<div class="empty">Is range me koi entry nahi</div>';return}
+ const inc=list.filter(x=>x.type==='income').reduce((a,x)=>a+x.amount,0),exp=list.filter(x=>x.type==='expense').reduce((a,x)=>a+x.amount,0),net=inc-exp;
+ const mb=methodBal(list);
+ const mcards=Object.entries(mb).filter(([k,v])=>v.in||v.out||v.tin||v.tout).map(([k,v])=>`<div class="card" style="box-shadow:none"><div class="label">${k==='Cash'?'💵 ':k==='Bank'?'🏦 ':k==='UPI'?'📱 ':''}${esc(k)}</div><div class="big ${v.bal<0?'red':''}" style="font-size:18px">${rs(v.bal)}</div><div class="muted small">Aaya <span class="green">${rs(v.in)}</span> · Gaya <span class="red">${rs(v.out)}</span></div></div>`).join('');
+ const srows=aggList(list,'source').map(([k,v])=>`<div class="personrow" style="padding:8px 0"><span>${esc(k)}</span><span>${v.in?`<b class="green">+${rs(v.in)}</b>`:''}${v.in&&v.out?' · ':''}${v.out?`<b class="red">−${rs(v.out)}</b>`:''}</span></div>`).join('');
+ body.innerHTML=`<div class="grid" style="margin-bottom:6px"><div class="card" style="box-shadow:none"><div class="label">Total Aaya</div><div class="big green">${rs(inc)}</div></div><div class="card" style="box-shadow:none"><div class="label">Total Gaya</div><div class="big red">${rs(exp)}</div></div><div class="card" style="box-shadow:none"><div class="label">Bacha (Aaya − Gaya)</div><div class="big ${net<0?'red':'green'}">${rs(net)}</div></div><div class="card" style="box-shadow:none"><div class="label">Entries</div><div class="big">${list.length}</div></div></div>
+ <h2 style="font-size:16px;margin:18px 0 8px">Paisa kahan hai? (Cash / Bank / UPI)</h2><div class="grid">${mcards||'<div class="muted small">—</div>'}</div>
+ <h2 style="font-size:16px;margin:18px 0 4px">Source-wise</h2>${srows||'<div class="muted small">—</div>'}
+ <h2 style="font-size:16px;margin:18px 0 8px">Saari entries</h2>${table([...list].sort((a,b)=>String(b.date).localeCompare(String(a.date))))}`;
 }
 function cleanName(n){return String(n||'').trim().replace(/\s+/g,' ')}
 function nameKey(n){return cleanName(n).toLowerCase()}
@@ -397,14 +422,14 @@ function render(){
  applyCanon();
  const received=tx.filter(x=>x.type==='income').reduce((a,x)=>a+x.amount,0), paid=tx.filter(x=>x.type==='expense').reduce((a,x)=>a+x.amount,0), balance=received-paid;
  document.getElementById('summary').innerHTML=`<div class="card"><div class="label">Ledger Balance</div><div class="big">${rs(balance)}</div></div><div class="card"><div class="label">Total Received</div><div class="big green">${rs(received)}</div></div><div class="card"><div class="label">Total Paid</div><div class="big red">${rs(paid)}</div></div><div class="card"><div class="label">Transactions</div><div class="big">${tx.length}</div></div>`;
- const owners={};tx.forEach(x=>{owners[x.owner]=(owners[x.owner]||0)+(x.type==='expense'?-x.amount:x.amount)});
- document.getElementById('owners').innerHTML=Object.keys(owners).length?Object.entries(owners).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="personrow"><span>${esc(k)}</span><b class="${v<0?'red':'green'}">${rs(v)}</b></div>`).join(''):'<div class="empty">No transactions</div>';
+ const owners={};tx.forEach(x=>{owners[x.owner]=(owners[x.owner]||0)+(x.type==='expense'?-x.amount:x.type==='income'?x.amount:0)});
+ document.getElementById('owners').innerHTML=Object.keys(owners).length?Object.entries(owners).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="personrow" style="cursor:pointer;align-items:center" data-n="${esc(k)}" onclick="openOwner(this.dataset.n)"><span><b>${esc(k)}</b> <span class="muted">›</span></span><b class="${v<0?'red':'green'}">${rs(v)}</b></div>`).join(''):'<div class="empty">No transactions</div>';
  const recent=[...tx].sort((a,b)=>String(b.date).localeCompare(String(a.date))||String(b.id).localeCompare(String(a.id))).slice(0,8);document.getElementById('recent').innerHTML=table(recent);
  document.getElementById('allTransactions').innerHTML=table(filtered());
  const people=[...new Set(tx.map(x=>x.owner))].sort();document.getElementById('personFilter').innerHTML='<option value="">All people</option>'+people.map(p=>`<option>${esc(p)}</option>`).join('');document.getElementById('ownerOptions').innerHTML=people.map(p=>`<option value="${esc(p)}">`).join('');
- document.getElementById('peopleList').innerHTML=people.map(p=>{let v=tx.filter(x=>x.owner===p).reduce((a,x)=>a+(x.type==='expense'?-x.amount:x.amount),0);return `<div class="personrow"><span><b>${esc(p)}</b><br><span class="muted small">${tx.filter(x=>x.owner===p).length} transactions</span></span><b class="${v<0?'red':'green'}">${rs(v)}</b></div>`}).join('')||'<div class="empty">No people yet</div>';
+ document.getElementById('peopleList').innerHTML=people.map(p=>{let v=tx.filter(x=>x.owner===p).reduce((a,x)=>a+(x.type==='expense'?-x.amount:x.type==='income'?x.amount:0),0);return `<div class="personrow" style="cursor:pointer;align-items:center" data-n="${esc(p)}" onclick="openOwner(this.dataset.n)"><span><b>${esc(p)}</b> <span class="muted">›</span><br><span class="muted small">${tx.filter(x=>x.owner===p).length} transactions</span></span><b class="${v<0?'red':'green'}">${rs(v)}</b></div>`}).join('')||'<div class="empty">No people yet</div>';
  const tuition=tx.filter(x=>String(x.source).toLowerCase().includes('tuition')&&x.type==='income').reduce((a,x)=>a+x.amount,0);const ms=tx.filter(x=>['momos','food cart'].some(s=>String(x.source).toLowerCase().includes(s))&&x.type==='income').reduce((a,x)=>a+x.amount,0);const me=tx.filter(x=>['momos','food cart','raw material'].some(s=>String(x.source).toLowerCase().includes(s))&&x.type==='expense').reduce((a,x)=>a+x.amount,0);document.getElementById('tuitionTotal').textContent=rs(tuition);document.getElementById('momosSales').textContent=rs(ms);document.getElementById('momosExp').textContent=rs(me);document.getElementById('momosNet').textContent=rs(ms-me);
- monthly();recon();party();rangeReport();weekly();eraseInfo();dupBanner();methodBox();sourceList();
+ monthly();recon();party();rangeReport();weekly();eraseInfo();dupBanner();methodBox();sourceList();if(ownerOpen)renderOwner();
 }
 function ymd(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 function fmtD(v){if(!v)return '…';const [y,m,d]=v.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'})}
@@ -472,10 +497,11 @@ function weekly(){
  box.innerHTML=list.length?`<div class="card" style="background:#eff6ff;border-color:#bfdbfe"><div class="label">Abhi tak ka balance (${sel.value?esc(sel.value):'Sab owners'})</div><div class="big ${carry<0?'red':'green'}">${rs(carry)}</div><div class="muted small">Ye amount aakhri week se agle week me shift hoga</div></div>`+cards.join(''):'<div class="empty">Abhi koi week nahi hai. Upar se week ki From aur To date daal ke add karo.</div>';
 }
 function delW(id){if(!confirm('Ye week hata dein? (Transactions delete nahi honge)'))return;weeks.list=weeks.list.filter(w=>w.id!==id);saveWeeks();weekly()}
-function methodBal(){
+function methodBal(list){
+ list=list||tx;
  const b={};const get=m=>{const k=cleanName(m)||'Other';return b[k]??={in:0,out:0,tin:0,tout:0}};
  ['Bank','UPI','Cash','Other'].forEach(get);
- tx.forEach(x=>{
+ list.forEach(x=>{
   if(x.type==='income')get(x.method).in+=x.amount;
   else if(x.type==='expense')get(x.method).out+=x.amount;
   else if(x.type==='transfer'&&String(x.method).includes('→')){const [a,c]=String(x.method).split('→').map(cleanName);get(a).tout+=x.amount;get(c).tin+=x.amount}
