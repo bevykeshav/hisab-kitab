@@ -42,6 +42,9 @@ input,select,textarea{font-size:16px!important}
 .table.tx td.act:before{content:none}
 .table th,.table td{padding:10px 8px;font-size:13px}
 }
+#ownerModal .modalbox{padding-top:0}
+#ownerHead{position:sticky;top:0;z-index:3;background:#fff;padding:16px 0 10px!important;margin-bottom:10px;border-bottom:1px solid var(--line)!important}
+@media(max-width:600px){#ownerModal .modalbox{max-height:84vh;max-height:84dvh}}
 </style>
 </head>
 <body>
@@ -70,7 +73,7 @@ input,select,textarea{font-size:16px!important}
 <div class="filters" style="margin-bottom:0"><button class="btn secondary" onclick="downloadBackup()">⬇️ Backup (CSV) download</button><button class="btn" style="background:#dc2626" onclick="eraseNow()">🗑️ Ye entries erase karo</button></div></div>
 <div class="card" style="margin-top:15px"><h2 style="margin:0 0 6px;font-size:18px">Weekly Close reset</h2><p class="muted small" style="margin-top:0">Sirf Weekly Close ke weeks aur shuruwati balance hatega. Transactions waise hi rahenge.</p><button class="btn secondary" onclick="resetWeeks()">Weeks reset karo</button></div></section>
 </main></div>
-<div class="modal" id="ownerModal"><div class="modalbox" style="width:min(820px,100%)"><div class="personrow" style="border:0;padding:0 0 8px;align-items:center;flex-wrap:nowrap"><h2 id="ownerTitle" style="margin:0;font-size:20px"></h2><button class="btn secondary" onclick="closeOwner()">✕ Band karo</button></div><div class="filters" style="margin-bottom:10px"><div><label class="small muted">From (khali = shuru se)</label><input id="oFrom" type="date" oninput="renderOwner()"></div><div><label class="small muted">To (khali = aaj tak)</label><input id="oTo" type="date" oninput="renderOwner()"></div></div><div id="ownerBody" style="padding-bottom:calc(24px + env(safe-area-inset-bottom,0px))"></div></div></div>
+<div class="modal" id="ownerModal" onclick="if(event.target===this)closeOwner()"><div class="modalbox" style="width:min(820px,100%)"><div class="personrow" id="ownerHead" style="border:0;align-items:center;flex-wrap:nowrap"><h2 id="ownerTitle" style="margin:0;font-size:20px"></h2><button class="btn secondary" onclick="closeOwner()">✕ Band karo</button></div><div class="filters" style="margin-bottom:10px"><div><label class="small muted">From (khali = shuru se)</label><input id="oFrom" type="date" oninput="renderOwner()"></div><div><label class="small muted">To (khali = aaj tak)</label><input id="oTo" type="date" oninput="renderOwner()"></div></div><div id="ownerBody" style="padding-bottom:calc(24px + env(safe-area-inset-bottom,0px))"></div></div></div>
 <div class="modal" id="modal"><div class="modalbox"><h2 style="margin-top:0" id="modalTitle">Add Transaction</h2><div class="form"><div><label>Date (entry kis din ki hai?)</label><input id="fDate" type="date"><div id="dateHint" class="small" style="margin-top:6px;padding:6px 8px;border-radius:8px"></div></div><div><label>Amount (₹)</label><input id="fAmount" type="number" min="0" step="0.01"></div><div><label>Owner / Whose money?</label><input id="fOwner" list="ownerOptions" placeholder="e.g. You, Papa, Sister"><datalist id="ownerOptions"></datalist></div><div><label>Type</label><select id="fType"><option value="income">Income / Received</option><option value="expense">Expense / Paid</option><option value="transfer">Transfer</option></select></div><div><label>Source / Category</label><select id="fSourceSel"></select><input id="fSource" placeholder="Naya source ka naam likho" style="display:none;margin-top:6px"></div><div><label id="mLabel">Payment method</label><select id="fMethod"><option>Bank</option><option>Cash</option><option>UPI</option><option>Other</option></select></div><div id="toWrap" style="display:none"><label>Kahan gaya (To)</label><select id="fMethodTo"><option>Bank</option><option>Cash</option><option>UPI</option><option>Other</option></select></div><div class="full"><label>Note</label><textarea id="fNote" rows="3" placeholder="e.g. Papa ne ghar ke kharch ke liye bheja"></textarea></div></div><div class="actions"><button class="btn secondary" id="cancel">Cancel</button><button class="btn" id="save">Save Transaction</button></div></div></div>
 <div class="modal" id="srcModal"><div class="modalbox"><h2 style="margin-top:0" id="srcTitle"></h2><div id="srcBody"></div><div class="actions"><button class="btn secondary" onclick="closeSrc()">Cancel</button><button class="btn" id="srcOk">OK</button></div></div></div>
 <script>
@@ -213,9 +216,14 @@ function openOwner(name){
  document.getElementById('oFrom').value=ls?nextDay(ls.date):'';
  document.getElementById('oTo').value='';
  document.getElementById('ownerModal').classList.add('show');
+ try{history.pushState({owner:1},'')}catch(e){}
  renderOwner();
 }
-function closeOwner(){ownerOpen=null;document.getElementById('ownerModal').classList.remove('show')}
+function closeOwner(fromPop){
+ ownerOpen=null;document.getElementById('ownerModal').classList.remove('show');
+ if(!fromPop&&history.state&&history.state.owner){try{history.back()}catch(e){}}
+}
+window.addEventListener('popstate',()=>{if(ownerOpen)closeOwner(true)});
 function showFullOwner(){document.getElementById('oFrom').value='';renderOwner()}
 function editOpening(){
  const name=ownerOpen;if(!name)return;
