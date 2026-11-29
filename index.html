@@ -57,6 +57,9 @@ input,select,textarea{font-size:16px!important}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 8px}
 .chip{padding:9px 14px;border-radius:999px;background:#f3f4f6;border:2px solid transparent;font-weight:600;font-size:14px;color:#374151}
 .chip.on{background:#dbeafe;border-color:#2563eb;color:#1e40af}
+#methodModal .modalbox{padding-top:0}
+#methodHead{position:sticky;top:0;z-index:3;background:#fff;padding:16px 0 10px!important;margin-bottom:10px;border-bottom:1px solid var(--line)!important}
+@media(max-width:600px){#methodModal .modalbox{max-height:84vh;max-height:84dvh}}
 </style>
 </head>
 <body>
@@ -86,6 +89,7 @@ input,select,textarea{font-size:16px!important}
 <div class="filters" style="margin-bottom:0"><button class="btn secondary" onclick="downloadBackup()">⬇️ Backup (CSV) download</button><button class="btn" style="background:#dc2626" onclick="eraseNow()">🗑️ Ye entries erase karo</button></div></div>
 <div class="card" style="margin-top:15px"><h2 style="margin:0 0 6px;font-size:18px">Weekly Close reset</h2><p class="muted small" style="margin-top:0">Sirf Weekly Close ke weeks aur shuruwati balance hatega. Transactions waise hi rahenge.</p><button class="btn secondary" onclick="resetWeeks()">Weeks reset karo</button></div></section>
 </main></div>
+<div class="modal" id="methodModal" onclick="if(event.target===this)closeMethod()"><div class="modalbox" style="width:min(820px,100%)"><div class="personrow" id="methodHead" style="border:0;align-items:center;flex-wrap:nowrap"><h2 id="methodTitle" style="margin:0;font-size:20px"></h2><button class="btn secondary" onclick="closeMethod()">✕ Band karo</button></div><div class="filters" style="margin-bottom:10px"><div><label class="small muted">From (khali = shuru se)</label><input id="mFrom" type="date" oninput="renderMethod()"></div><div><label class="small muted">To (khali = aaj tak)</label><input id="mTo" type="date" oninput="renderMethod()"></div></div><div id="methodBody" style="padding-bottom:calc(24px + env(safe-area-inset-bottom,0px))"></div></div></div>
 <div class="modal" id="ownerModal" onclick="if(event.target===this)closeOwner()"><div class="modalbox" style="width:min(820px,100%)"><div class="personrow" id="ownerHead" style="border:0;align-items:center;flex-wrap:nowrap"><h2 id="ownerTitle" style="margin:0;font-size:20px"></h2><button class="btn secondary" onclick="closeOwner()">✕ Band karo</button></div><div class="filters" style="margin-bottom:10px"><div><label class="small muted">From (khali = shuru se)</label><input id="oFrom" type="date" oninput="renderOwner()"></div><div><label class="small muted">To (khali = aaj tak)</label><input id="oTo" type="date" oninput="renderOwner()"></div></div><div id="ownerBody" style="padding-bottom:calc(24px + env(safe-area-inset-bottom,0px))"></div></div></div>
 <div class="modal" id="modal"><div class="modalbox">
 <div class="personrow" id="mHead" style="border:0;align-items:center;flex-wrap:nowrap"><h2 id="modalTitle" style="margin:0;font-size:20px">Add Transaction</h2><button class="btn secondary" style="padding:8px 14px" onclick="closeModal()">✕</button></div>
@@ -209,6 +213,34 @@ function deleteSource(i){
   queueDelete([...ids]);
  });
 }
+let methodOpen=null;
+function openMethod(name){
+ methodOpen=name;
+ document.getElementById('mFrom').value='';document.getElementById('mTo').value='';
+ document.getElementById('methodModal').classList.add('show');
+ try{history.pushState({method:1},'')}catch(e){}
+ renderMethod();
+}
+function closeMethod(fromPop){
+ methodOpen=null;document.getElementById('methodModal').classList.remove('show');
+ if(!fromPop&&history.state&&history.state.method){try{history.back()}catch(e){}}
+}
+function renderMethod(){
+ const M=methodOpen;if(!M)return;
+ const f=document.getElementById('mFrom').value,t=document.getElementById('mTo').value;
+ document.getElementById('methodTitle').textContent=(M==='Cash'?'💵 ':M==='Bank'?'🏦 ':M==='UPI'?'📱 ':'')+M;
+ const dOf=x=>String(x.date).slice(0,10),mk=nameKey(M);
+ const touches=x=>x.type==='transfer'?String(x.method||'').split('→').map(nameKey).includes(mk):nameKey(x.method)===mk;
+ const list=tx.filter(x=>touches(x)&&(!f||dOf(x)>=f)&&(!t||dOf(x)<=t));
+ const v=methodBal(list)[M]||{in:0,out:0,tin:0,tout:0,bal:0};
+ const tr=v.tin-v.tout;
+ const om={};list.filter(x=>x.type!=='transfer').forEach(x=>{const o=om[x.owner]=om[x.owner]||{in:0,out:0};if(x.type==='income')o.in+=x.amount;else o.out+=x.amount});
+ const orows=Object.entries(om).sort((a,b)=>(b[1].in+b[1].out)-(a[1].in+a[1].out)).map(([k,o])=>`<div class="personrow" style="padding:8px 0"><span>${esc(k)}</span><span>${o.in?`<b class="green">+${rs(o.in)}</b>`:''}${o.in&&o.out?' · ':''}${o.out?`<b class="red">−${rs(o.out)}</b>`:''}</span></div>`).join('');
+ const rows=[...list].sort((a,b)=>String(b.date).localeCompare(String(a.date))).map(x=>x.type==='transfer'?{...x,note:x.method+(x.note?' · '+x.note:'')}:x);
+ document.getElementById('methodBody').innerHTML=`<div class="grid" style="margin-bottom:6px"><div class="card" style="box-shadow:none"><div class="label">Aaya</div><div class="big green">${rs(v.in)}</div></div><div class="card" style="box-shadow:none"><div class="label">Gaya</div><div class="big red">${rs(v.out)}</div></div><div class="card" style="box-shadow:none"><div class="label">Transfer</div><div class="big ${tr<0?'red':''}">${tr>0?'+':tr<0?'−':''}${rs(Math.abs(tr))}</div><div class="muted small">Aaya ${rs(v.tin)} · Gaya ${rs(v.tout)}</div></div><div class="card" style="box-shadow:none"><div class="label">Bacha${f||t?' (is range me)':''}</div><div class="big ${v.bal<0?'red':'green'}">${rs(v.bal)}</div></div></div>
+ <h2 style="font-size:16px;margin:18px 0 4px">Owner-wise</h2>${orows||'<div class="muted small">—</div>'}
+ <h2 style="font-size:16px;margin:18px 0 8px">Entries (${list.length})</h2>${table(rows)}`;
+}
 let ownerOpen=null;
 function nextDay(v){const [y,m,d]=v.split('-').map(Number);return ymd(new Date(y,m-1,d+1))}
 function openingOf(name){const k=nameKey(name);let r=null;meta.forEach(m=>{if(m.kind==='opening'&&nameKey(m.owner)===k)r=m});return r}
@@ -248,7 +280,7 @@ function closeOwner(fromPop){
  ownerOpen=null;document.getElementById('ownerModal').classList.remove('show');
  if(!fromPop&&history.state&&history.state.owner){try{history.back()}catch(e){}}
 }
-window.addEventListener('popstate',()=>{if(ownerOpen)closeOwner(true)});
+window.addEventListener('popstate',()=>{if(ownerOpen)closeOwner(true);if(methodOpen)closeMethod(true)});
 function showFullOwner(){document.getElementById('oFrom').value='';renderOwner()}
 function editOpening(){
  const name=ownerOpen;if(!name)return;
@@ -574,7 +606,7 @@ function render(){
  document.getElementById('allTransactions').innerHTML=table(filtered());
  const people=[...new Set([...tx.map(x=>x.owner),...meta.filter(m=>m.kind==='opening').map(m=>canonName('owner',m.owner))])].sort();document.getElementById('personFilter').innerHTML='<option value="">All people</option>'+people.map(p=>`<option>${esc(p)}</option>`).join('');document.getElementById('ownerOptions').innerHTML=people.map(p=>`<option value="${esc(p)}">`).join('');
  document.getElementById('peopleList').innerHTML=people.map(p=>{let v=tx.filter(x=>x.owner===p).reduce((a,x)=>a+(x.type==='expense'?-x.amount:x.type==='income'?x.amount:0),0)+((openingOf(p)||{}).amount||0);return `<div class="personrow" style="cursor:pointer;align-items:center" data-n="${esc(p)}" onclick="openOwner(this.dataset.n)"><span><b>${esc(p)}</b> <span class="muted">›</span><br><span class="muted small">${tx.filter(x=>x.owner===p).length} transactions</span></span><b class="${v<0?'red':'green'}">${rs(v)}</b></div>`}).join('')||'<div class="empty">No people yet</div>';
- monthly();recon();rangeReport();weekly();eraseInfo();dupBanner();methodBox();sourceList();if(ownerOpen)renderOwner();
+ monthly();recon();rangeReport();weekly();eraseInfo();dupBanner();methodBox();sourceList();if(ownerOpen)renderOwner();if(methodOpen)renderMethod();
 }
 function ymd(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 function fmtD(v){if(!v)return '…';const [y,m,d]=v.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'})}
@@ -658,7 +690,7 @@ function methodBox(){
  const b=methodBal();
  document.getElementById('methodBox').innerHTML=Object.entries(b).filter(([k,v])=>v.in||v.out||v.tin||v.tout||['Bank','Cash'].includes(k)).map(([k,v])=>{
   const tr=v.tin-v.tout;
-  return `<div class="card"><div class="label">${k==='Cash'?'💵 ':k==='Bank'?'🏦 ':k==='UPI'?'📱 ':''}${esc(k)}</div><div class="big ${v.bal<0?'red':''}">${rs(v.bal)}</div><div class="muted small" style="margin-top:4px">Aaya <span class="green">${rs(v.in)}</span> · Gaya <span class="red">${rs(v.out)}</span>${tr?' · Transfer '+(tr>0?'+':'−')+rs(Math.abs(tr)):''}</div></div>`}).join('');
+  return `<div class="card" style="cursor:pointer" data-m="${esc(k)}" onclick="openMethod(this.dataset.m)"><div class="label">${k==='Cash'?'💵 ':k==='Bank'?'🏦 ':k==='UPI'?'📱 ':''}${esc(k)} <span>›</span></div><div class="big ${v.bal<0?'red':''}">${rs(v.bal)}</div><div class="muted small" style="margin-top:4px">Aaya <span class="green">${rs(v.in)}</span> · Gaya <span class="red">${rs(v.out)}</span>${tr?' · Transfer '+(tr>0?'+':'−')+rs(Math.abs(tr)):''}</div></div>`}).join('');
 }
 function methodVal(){
  const f=document.getElementById('fMethod').value;
