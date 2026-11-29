@@ -45,6 +45,18 @@ input,select,textarea{font-size:16px!important}
 #ownerModal .modalbox{padding-top:0}
 #ownerHead{position:sticky;top:0;z-index:3;background:#fff;padding:16px 0 10px!important;margin-bottom:10px;border-bottom:1px solid var(--line)!important}
 @media(max-width:600px){#ownerModal .modalbox{max-height:84vh;max-height:84dvh}}
+#modal .modalbox{padding-top:0}
+#mHead{position:sticky;top:0;z-index:3;background:#fff;padding:16px 0 10px!important;border-bottom:1px solid var(--line)!important}
+#modal label{display:block;font-size:12px;color:var(--muted);margin:14px 0 6px}
+#modal input,#modal select,#modal textarea{width:100%;border:1px solid #d1d5db;border-radius:9px;padding:10px;background:#fff}
+.seg{display:flex;gap:8px;margin:12px 0 4px}
+.seg button{flex:1;padding:13px 6px;border-radius:12px;background:#f3f4f6;color:#374151;font-weight:700;border:2px solid transparent;font-size:15px}
+.seg button.on.s-in{background:#dcfce7;color:#166534;border-color:#16a34a}
+.seg button.on.s-out{background:#fee2e2;color:#991b1b;border-color:#dc2626}
+.seg button.on.s-tr{background:#dbeafe;color:#1e40af;border-color:#2563eb}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 8px}
+.chip{padding:9px 14px;border-radius:999px;background:#f3f4f6;border:2px solid transparent;font-weight:600;font-size:14px;color:#374151}
+.chip.on{background:#dbeafe;border-color:#2563eb;color:#1e40af}
 </style>
 </head>
 <body>
@@ -74,7 +86,19 @@ input,select,textarea{font-size:16px!important}
 <div class="card" style="margin-top:15px"><h2 style="margin:0 0 6px;font-size:18px">Weekly Close reset</h2><p class="muted small" style="margin-top:0">Sirf Weekly Close ke weeks aur shuruwati balance hatega. Transactions waise hi rahenge.</p><button class="btn secondary" onclick="resetWeeks()">Weeks reset karo</button></div></section>
 </main></div>
 <div class="modal" id="ownerModal" onclick="if(event.target===this)closeOwner()"><div class="modalbox" style="width:min(820px,100%)"><div class="personrow" id="ownerHead" style="border:0;align-items:center;flex-wrap:nowrap"><h2 id="ownerTitle" style="margin:0;font-size:20px"></h2><button class="btn secondary" onclick="closeOwner()">✕ Band karo</button></div><div class="filters" style="margin-bottom:10px"><div><label class="small muted">From (khali = shuru se)</label><input id="oFrom" type="date" oninput="renderOwner()"></div><div><label class="small muted">To (khali = aaj tak)</label><input id="oTo" type="date" oninput="renderOwner()"></div></div><div id="ownerBody" style="padding-bottom:calc(24px + env(safe-area-inset-bottom,0px))"></div></div></div>
-<div class="modal" id="modal"><div class="modalbox"><h2 style="margin-top:0" id="modalTitle">Add Transaction</h2><div class="form"><div><label>Date (entry kis din ki hai?)</label><input id="fDate" type="date"><div id="dateHint" class="small" style="margin-top:6px;padding:6px 8px;border-radius:8px"></div></div><div><label>Amount (₹)</label><input id="fAmount" type="number" min="0" step="0.01"></div><div><label>Owner / Whose money?</label><input id="fOwner" list="ownerOptions" placeholder="e.g. You, Papa, Sister"><datalist id="ownerOptions"></datalist></div><div><label>Type</label><select id="fType"><option value="income">Income / Received</option><option value="expense">Expense / Paid</option><option value="transfer">Transfer</option></select></div><div><label>Source / Category</label><select id="fSourceSel"></select><input id="fSource" placeholder="Naya source ka naam likho" style="display:none;margin-top:6px"></div><div><label id="mLabel">Payment method</label><select id="fMethod"><option>Bank</option><option>Cash</option><option>UPI</option><option>Other</option></select></div><div id="toWrap" style="display:none"><label>Kahan gaya (To)</label><select id="fMethodTo"><option>Bank</option><option>Cash</option><option>UPI</option><option>Other</option></select></div><div class="full"><label>Note</label><textarea id="fNote" rows="3" placeholder="e.g. Papa ne ghar ke kharch ke liye bheja"></textarea></div></div><div class="actions"><button class="btn secondary" id="cancel">Cancel</button><button class="btn" id="save">Save Transaction</button></div></div></div>
+<div class="modal" id="modal"><div class="modalbox">
+<div class="personrow" id="mHead" style="border:0;align-items:center;flex-wrap:nowrap"><h2 id="modalTitle" style="margin:0;font-size:20px">Add Transaction</h2><button class="btn secondary" style="padding:8px 14px" onclick="closeModal()">✕</button></div>
+<div class="seg" id="typeSeg"><button type="button" class="s-in" data-v="income">➕ Aaya</button><button type="button" class="s-out" data-v="expense">➖ Gaya</button><button type="button" class="s-tr" data-v="transfer">🔁 Transfer</button></div>
+<select id="fType" style="display:none"><option value="income">Income / Received</option><option value="expense">Expense / Paid</option><option value="transfer">Transfer</option></select>
+<label>Amount (₹)</label><input id="fAmount" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0" style="font-size:26px;font-weight:800">
+<label>Owner (kiska paisa?)</label><div class="chips" id="ownerChips"></div><input id="fOwner" list="ownerOptions" placeholder="Ya naya naam likho"><datalist id="ownerOptions"></datalist>
+<label>Source / Category</label><div class="chips" id="srcChips"></div><select id="fSourceSel"></select><input id="fSource" placeholder="Naya source ka naam likho" style="display:none;margin-top:6px">
+<label id="mLabel">Payment method</label><div class="chips" id="methChips"></div><select id="fMethod" style="display:none"><option>Bank</option><option>Cash</option><option>UPI</option><option>Other</option></select>
+<div id="toWrap" style="display:none"><label>Kahan gaya (To)</label><div class="chips" id="toChips"></div><select id="fMethodTo" style="display:none"><option>Bank</option><option>Cash</option><option>UPI</option><option>Other</option></select></div>
+<label>Date (entry kis din ki hai?)</label><div class="chips" id="dateChips"></div><input id="fDate" type="date"><div id="dateHint" class="small" style="margin-top:6px;padding:6px 8px;border-radius:8px"></div>
+<label>Note (optional)</label><textarea id="fNote" rows="2" placeholder="e.g. Papa ne ghar ke kharch ke liye bheja"></textarea>
+<div class="actions"><button class="btn secondary" id="cancel">Cancel</button><button class="btn" id="save">Save Transaction</button><button class="btn" id="saveNew" style="background:#059669">Save + Naya</button></div>
+</div></div>
 <div class="modal" id="srcModal"><div class="modalbox"><h2 style="margin-top:0" id="srcTitle"></h2><div id="srcBody"></div><div class="actions"><button class="btn secondary" onclick="closeSrc()">Cancel</button><button class="btn" id="srcOk">OK</button></div></div></div>
 <script>
 const API='https://script.google.com/macros/s/AKfycbyGjhpK51mHhgBKonDNer-T_RGci0v_69JYJgPp42XCViOpbd7G1QZp0tlK20erV2AS/exec';
@@ -442,6 +466,28 @@ function updateTransaction(item,keep){
   setTimeout(syncQueueNow,0);
 }
 let editingId=null;
+let keepDateNext=null;
+function lastUsed(){try{return JSON.parse(localStorage.getItem('hisab_kitab_last_v1')||'{}')}catch(e){return {}}}
+function recentNames(kind,n){
+ const seen=new Set(),out=[];
+ tx.map((x,i)=>({v:x[kind],t:Date.parse(x.createdAt)||0,i})).sort((a,b)=>b.t-a.t||b.i-a.i).forEach(o=>{const k=nameKey(o.v);if(o.v&&!seen.has(k)&&out.length<n){seen.add(k);out.push(o.v)}});
+ return out;
+}
+function chipHtml(vals,cur){return vals.map(v=>`<button type="button" class="chip${cur===v?' on':''}" data-v="${esc(v)}">${esc(v)}</button>`).join('')}
+function refreshChips(){
+ const g=id=>document.getElementById(id);
+ const ty=g('fType').value;
+ g('typeSeg').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===ty));
+ const oc=recentNames('owner',6),ov=nameKey(g('fOwner').value);
+ g('ownerChips').innerHTML=chipHtml(oc,oc.find(n=>nameKey(n)===ov)||'');
+ let sc=recentNames('source',6);if(!sc.length)sc=DEF_SRC.filter(n=>!hiddenSrc.includes(nameKey(n))).slice(0,6);
+ g('srcChips').innerHTML=chipHtml(sc,g('fSourceSel').value);
+ const M=['Cash','Bank','UPI','Other'];
+ g('methChips').innerHTML=chipHtml(M,g('fMethod').value);
+ g('toChips').innerHTML=chipHtml(M,g('fMethodTo').value);
+ const dv=g('fDate').value,t0=new Date();
+ g('dateChips').innerHTML=[['Aaj',0],['Kal',1],['Parso',2]].map(([l,d])=>{const v=ymd(new Date(t0.getFullYear(),t0.getMonth(),t0.getDate()-d));return `<button type="button" class="chip${dv===v?' on':''}" data-v="${v}">${l}</button>`}).join('');
+}
 function editTx(id){
   const x=tx.find(t=>String(t.id)===String(id));if(!x)return;
   openModal();
@@ -455,6 +501,7 @@ function editTx(id){
   document.getElementById('fNote').value=x.note||'';
   syncTypeUI();document.getElementById('modalTitle').textContent='Edit Transaction';
   document.getElementById('save').textContent='Update Transaction';
+  document.getElementById('saveNew').style.display='none';
   updateDateHint();
 }
 function queueDelete(ids){
@@ -620,6 +667,7 @@ function syncTypeUI(){
  const t=document.getElementById('fType').value==='transfer';
  document.getElementById('toWrap').style.display=t?'block':'none';
  document.getElementById('mLabel').textContent=t?'Kahan se (From)':'Payment method';
+ refreshChips();
 }
 function filtered(){const q=(document.getElementById('search')?.value||'').toLowerCase(),p=document.getElementById('personFilter')?.value||'',t=document.getElementById('typeFilter')?.value||'';return [...tx].sort((a,b)=>String(b.date).localeCompare(String(a.date))).filter(x=>(!q||[x.owner,x.source,x.note,x.method].join(' ').toLowerCase().includes(q))&&(!p||x.owner===p)&&(!t||x.type===t))}
 function table(arr){if(!arr.length)return '<div class="empty">No transactions found.</div>';return `<div class="tablewrap"><table class="table tx"><thead><tr><th>Date</th><th>Owner</th><th>Source</th><th>Type</th><th>Amount</th><th>Note</th><th></th></tr></thead><tbody>${arr.map(x=>`<tr><td data-label="Date">${esc(x.date)}</td><td data-label="Owner">${esc(x.owner)}</td><td data-label="Source">${esc(x.source)}</td><td data-label="Type"><span class="pill ${x.type==='income'?'in':x.type==='expense'?'out':'transfer'}">${esc(x.type)}</span></td><td data-label="Amount" class="${x.type==='expense'?'red':'green'}"><b>${x.type==='expense'?'-':''}${rs(x.amount)}</b></td><td data-label="Note">${esc(x.note||'')}</td><td class="act"><button class="small" style="background:#dbeafe;color:#1e40af;padding:6px 10px;border-radius:8px;margin-right:6px" onclick="editTx('${esc(x.id)}')">Edit</button><button class="small danger" style="padding:6px 10px;border-radius:8px" onclick="del('${esc(x.id)}')">Delete</button></td></tr>`).join('')}</tbody></table></div>`}
@@ -643,6 +691,7 @@ function dateInfo(v){
 function updateDateHint(){
  const i=dateInfo(document.getElementById('fDate').value),el=document.getElementById('dateHint');
  el.textContent=i.text;el.style.background=i.warn?'#ffedd5':'#dcfce7';el.style.color=i.warn?'#9a3412':'#166534';el.style.fontWeight='700';
+ refreshChips();
 }
 function fillSources(keep){
   const cnt={},disp={};
@@ -659,6 +708,7 @@ function fillSources(keep){
 function onSourceChange(){
   const sel=document.getElementById('fSourceSel'),t=document.getElementById('fSource');
   if(sel.value==='__new'){t.style.display='block';t.focus()}else{t.style.display='none'}
+ refreshChips();
 }
 function getSourceVal(){
   const sel=document.getElementById('fSourceSel');
@@ -669,7 +719,20 @@ function setSourceVal(v){
   const sel=document.getElementById('fSourceSel');
   if(v&&sel.value!==v){const o=document.createElement('option');o.value=v;o.textContent=v;sel.insertBefore(o,sel.querySelector('option[value="__new"]'));sel.value=v}
 }
-function openModal(){editingId=null;syncTypeUI();fillSources();document.getElementById('modalTitle').textContent='Add Transaction';document.getElementById('save').textContent='Save Transaction';document.getElementById('modal').classList.add('show');document.getElementById('fDate').value=todayLocal();updateDateHint();document.getElementById('fAmount').focus()}
+function openModal(){
+ editingId=null;
+ const L=lastUsed(),g=id=>document.getElementById(id),M=['Cash','Bank','UPI','Other'];
+ g('fType').value=['income','expense','transfer'].includes(L.type)?L.type:'income';
+ g('fOwner').value=L.owner||'';
+ g('fMethod').value=M.includes(L.method)?L.method:'Bank';
+ g('fMethodTo').value='Bank';
+ g('fAmount').value='';g('fNote').value='';g('fSource').value='';
+ syncTypeUI();fillSources();
+ g('modalTitle').textContent='Add Transaction';g('save').textContent='Save Transaction';g('saveNew').style.display='';
+ g('modal').classList.add('show');
+ g('fDate').value=keepDateNext||todayLocal();keepDateNext=null;
+ updateDateHint();g('fAmount').focus();
+}
 function closeModal(){editingId=null;document.getElementById('modalTitle').textContent='Add Transaction';document.getElementById('save').textContent='Save Transaction';document.getElementById('modal').classList.remove('show')}
 async function del(id){
  if(!confirm('Delete this transaction?'))return;
@@ -680,18 +743,32 @@ document.getElementById('addBtn').onclick=openModal;document.getElementById('add
 document.getElementById('wOwner').onchange=()=>{weeks.owner=document.getElementById('wOwner').value;saveWeeks();weekly()};
 document.getElementById('wOpen').oninput=()=>{const k=document.getElementById('wOwner').value||'__all',v=document.getElementById('wOpen').value;weeks.open[k]=v===''?0:Number(v);saveWeeks();weekly()};
 document.getElementById('wAdd').onclick=()=>{const f=document.getElementById('wFrom').value,t=document.getElementById('wTo').value;if(!f||!t)return alert('Week ki From aur To dono date daalo');if(f>t)return alert('From date, To date se pehle honi chahiye');weeks.list.push({id:makeId(),from:f,to:t});saveWeeks();document.getElementById('wFrom').value='';document.getElementById('wTo').value='';weekly()};['search','personFilter','typeFilter'].forEach(id=>document.getElementById(id).oninput=render);
-document.getElementById('save').onclick=()=>{
+function saveTx(again){
+ const wasEditing=!!editingId;
  const amount=+document.getElementById('fAmount').value;if(!amount)return alert('Amount enter karo');
  if(document.getElementById('fType').value==='transfer'&&document.getElementById('fMethod').value===document.getElementById('fMethodTo').value)return alert('Transfer me From aur To alag chuno (jaise Cash → Bank)');
  const di=dateInfo(document.getElementById('fDate').value||todayLocal());
  if(!confirm((editingId?'✏️ Edit update: ':'')+'⚠️ Ye entry '+di.fmt+' ('+di.label+') ki hai.\n\nAmount: '+rs(amount)+' · '+(document.getElementById('fOwner').value.trim()||'You')+'\n\nDate sahi hai? Sahi hai to OK dabao, nahi to Cancel karke date badlo.'))return;
  const item={id:editingId||makeId(),date:document.getElementById('fDate').value||todayLocal(),amount,owner:document.getElementById('fOwner').value.trim()||'You',type:document.getElementById('fType').value,source:getSourceVal()||'Other',method:methodVal(),note:document.getElementById('fNote').value.trim(),syncStatus:'pending'};
+ if(!wasEditing)localStorage.setItem('hisab_kitab_last_v1',JSON.stringify({type:item.type,owner:item.owner,method:String(item.method).split('→')[0].trim()}));
  const btn=document.getElementById('save');btn.disabled=true;btn.textContent='Saved ✓';
  if(editingId)updateTransaction(item);else queueTransaction(item);
  closeModal();document.querySelectorAll('#modal input,#modal textarea').forEach(e=>e.value='');
  setConnection('Saved on device — syncing in background','orange');
  setTimeout(()=>{btn.disabled=false;btn.textContent='Save Transaction'},300);
-};
+ if(again&&!wasEditing){keepDateNext=item.date;openModal()}
+}
+document.getElementById('save').onclick=()=>saveTx(false);
+document.getElementById('saveNew').onclick=()=>saveTx(true);
+document.getElementById('fAmount').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();saveTx(false)}};
+const _g=id=>document.getElementById(id);
+_g('typeSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;_g('fType').value=b.dataset.v;syncTypeUI()};
+_g('ownerChips').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;_g('fOwner').value=b.dataset.v;refreshChips()};
+_g('srcChips').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;_g('fSourceSel').value=b.dataset.v;onSourceChange()};
+_g('methChips').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;_g('fMethod').value=b.dataset.v;refreshChips()};
+_g('toChips').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;_g('fMethodTo').value=b.dataset.v;refreshChips()};
+_g('dateChips').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;_g('fDate').value=b.dataset.v;updateDateHint()};
+_g('fOwner').oninput=refreshChips;
 document.querySelectorAll('.nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.nav button').forEach(x=>x.classList.remove('active'));b.classList.add('active');document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));document.getElementById(b.dataset.view).classList.add('active');try{b.scrollIntoView({inline:'center',block:'nearest'});window.scrollTo(0,0)}catch(e){}render()});
 setRange('month');render();updateSyncStatus();
 // Reconcile with Google in the background; never block the initial UI.
